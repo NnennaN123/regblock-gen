@@ -1,0 +1,18 @@
+block: demo_regs
+data_width: 32
+addr_width: 8
+registers:
+  - name: CTRL
+    offset: 0x00
+    fields:
+      - {name: enable, bits: [0, 0], access: RW, reset: 0}
+      - {name: mode,   bits: [3, 1], access: RW, reset: 0}
+  - name: STATUS
+    offset: 0x04
+    fields:
+      - {name: busy,     bits: [0, 0], access: RO, reset: 0}
+      - {name: err_code, bits: [7, 4], access: RO, reset: 0}
+  - name: SCRATCH
+    offset: 0x08
+    fields:
+      - {name: val, bits: [31, 0], access: RW, reset: 0xDEADBEEF}
