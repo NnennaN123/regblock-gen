@@ -31,11 +31,12 @@ Each entry: what I built and  why it matters.
 - Interview line: For the fourth milestone, I made my generator produce a C header and a register table from the same spec as the RTL. That way firmware and hardware can't disagree about where a field lives. I also wrote a small C program that uses the header the way a driver would to check it. During this, a problem I ran into was a comma in a description silently cut the text in half, because YAML read it as a new key. So I made the generator reject any key it doesn't recognize.
 
 
-### M5: 
-- Built: 
-- Why: 
-- Limitation: 
-- Interview line: 
+### M5: Random testing with a reference model
+- Built: A random testbench that drives random reads, writes, hardware events and resets into the RTL and into a reference model, and compares every output each cycle. The model's rules are hand-written from the spec, and only the field table (offsets, bits, access types, resets) is generated.
+- Why: Directed tests only cover cases I thought of. Random stimulus finds the rest, but it needs the model to say what the right answer is. I kept the model separate from the generator so a generator bug can't hide in both. A seed makes any run repeatable, and counters show the hard cases were actually hit (187 set-and-clear collisions in the first run).
+- Result: I planted two bugs that passed all 26 directed checks: CTRL.mode written from the wrong bits, and SCRATCH answering at a second address. The random test caught both within about 50 cycles.
+- Limitation: The model reads offsets and bit positions from the same spec parse as the RTL, so a bug in the spec reader would affect both. The port wiring in the testbench is hand-written for this spec. I also don't measure coverage yet, so I can't say what the random test missed.
+- Interview line: For the fifth milestone I wrote a random testbench with a reference model. It sends random reads, writes and hardware events into my register block and into a simple model of the spec, and compares them every cycle. I tested it by planting two bugs my directed tests passed, and it caught both within about 50 cycles.
 
 
 ### M: 
@@ -80,3 +81,7 @@ Each entry: what I built and  why it matters.
 - Why is the generator itself a verification risk?
 - Why drive inputs on the falling edge?
 - How do you know your testbench can fail?
+- Why do you need both directed and random tests?
+- Why must the reference model be separate from the thing it checks?
+- What does the seed do, and why does a regression log it?
+- How do you know a random test actually exercised the hard cases?
