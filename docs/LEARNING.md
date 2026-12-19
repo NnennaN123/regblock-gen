@@ -9,13 +9,18 @@ Each entry: what I built, why it matters, what I'd say in an interview.
 ### M1: Spec and generator
 - Built: a Ruby script that reads a YAML register spec and writes SystemVerilog.
 - Why: one spec drives the RTL, so the pieces can't drift apart.
-- Interview line: (rewrite in your own words)
+- Interview line: 
 
 ### M2: Directed testbench
 - Built: a self-checking SystemVerilog testbench with read/write tasks, checks, and a timeout.
 - Why: drive on negedge to avoid races, compare with !== to catch X values, exit nonzero on failure.
 - Limitation: expected values are hand-written for this spec. M5 replaces them with a model.
-- Interview line: (rewrite in your own words)
+- Interview line: 
+
+
+
+
+
 
 ## Questions I should be able to answer
 - Why generate the register block instead of writing it by hand?
