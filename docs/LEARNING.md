@@ -24,6 +24,53 @@ Each entry: what I built and  why it matters.
 - Interview line: For the third milestone I added W1C fields, which are status bits that hardware sets and software clears by writing a 1. They show up in interrupt registers, and the tricky part is the corner cases: writing a 0 shouldn't clear anything, writing a 1 to a neighbor bit shouldn't clear this one, and if a new event arrives in the same cycle as a clear, the event can't be lost. I wrote directed tests for each case, then planted three bugs in the generated block to confirm the tests catch them. They did.
 
 
+### M4: One spec, three outputs
+- Built: The same spec file now produces three outputs: the RTL for the chip, a C header for firmware, and a register map table for people to read. I also wrote a small C program that uses the header the way a driver would and checks the values.
+- Why: A register map is a contract between the hardware and software teams. If the firmware thinks a field is in one place and the RTL puts it somewhere else, the chip is broken even though both sides look fine on their own. Generating everything from one spec removes that kind of mismatch.
+- Limitation: This only holds if the generator itself is correct. The header test uses values I worked out by hand, so it only covers this one spec. A stronger check would compare the header's offsets and masks against the RTL automatically.
+- Interview line: For the fourth milestone, I made my generator produce a C header and a register table from the same spec as the RTL. That way firmware and hardware can't disagree about where a field lives. I also wrote a small C program that uses the header the way a driver would to check it. During this, a problem I ran into was a comma in a description silently cut the text in half, because YAML read it as a new key. So I made the generator reject any key it doesn't recognize.
+
+
+### M5: 
+- Built: 
+- Why: 
+- Limitation: 
+- Interview line: 
+
+
+### M: 
+- Built: 
+- Why: 
+- Limitation: 
+- Interview line: 
+
+
+### M: 
+- Built: 
+- Why: 
+- Limitation: 
+- Interview line: 
+
+
+### M: 
+- Built: 
+- Why: 
+- Limitation: 
+- Interview line: 
+
+
+### M: 
+- Built: 
+- Why: 
+- Limitation: 
+- Interview line: 
+
+
+### M: 
+- Built: 
+- Why: 
+- Limitation: 
+- Interview line: 
 
 
 
