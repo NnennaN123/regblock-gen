@@ -23,7 +23,8 @@ module tb_regs;
     logic [0:0] status_busy_i;
     logic [3:0] status_err_code_i;
     logic [31:0] scratch_val_o;
-
+    logic [0:0] intr_done_set_i, intr_err_set_i; // hardware pulses that set the Write-one-t-clear bits
+    logic [0:0]  intr_done_o, intr_err_o;
 
     // Instantiate the DUT (design under test) and connect every port by name.
     // Named connections (.port(signal)) are safer than positional ones,
@@ -32,7 +33,8 @@ module tb_regs;
         .clk(clk), .rst_n(rst_n), .addr(addr), .wen(wen), .wdata(wdata), .rdata(rdata),
         .ctrl_enable_o(ctrl_enable_o), .ctrl_mode_o(ctrl_mode_o),
         .status_busy_i(status_busy_i), .status_err_code_i(status_err_code_i),
-        .scratch_val_o(scratch_val_o)
+        .scratch_val_o(scratch_val_o), .intr_done_set_i(intr_done_set_i), .intr_done_o(intr_done_o),
+    .intr_err_set_i(intr_err_set_i),   .intr_err_o(intr_err_o)
     );
 
 
@@ -57,6 +59,24 @@ module tb_regs;
         wen = 0;                 // back to idle so later cycles don't write again
     endtask
 
+      // Hardware sets a W1C bit for one cycle (no software write).
+    task automatic pulse_set(input logic sd, input logic se);
+        @(negedge clk);
+        intr_done_set_i = sd; intr_err_set_i = se;
+        @(negedge clk);
+        intr_done_set_i = 0; intr_err_set_i = 0;
+    endtask
+
+    // Software write and hardware set in the SAME cycle. Tests which one wins.
+    task automatic write_and_set(input logic [7:0] a, input logic [31:0] d,
+                                input logic sd, input logic se);
+        @(negedge clk);
+        addr = a; wdata = d; wen = 1;
+        intr_done_set_i = sd; intr_err_set_i = se;
+        @(negedge clk);
+        wen = 0; intr_done_set_i = 0; intr_err_set_i = 0;
+    endtask
+
     // Read one register. The read path in the DUT is combinational,
     // so rdata updates as soon as addr changes. #1 lets it settle before we sample.
     task automatic read_reg(input logic [7:0] a, output logic [31:0] d);
@@ -79,15 +99,17 @@ module tb_regs;
 
     logic [31:0] r; //scrtach varial that holds each read result
 
-
-
     initial begin
         // Start from a known state, then hold reset for 3 cycles and release it.
         addr = 0; wen = 0; wdata = 0;
         status_busy_i = 0; status_err_code_i = 0;
+        intr_done_set_i = 0; intr_err_set_i = 0;
         rst_n = 0;
         repeat (3) @(negedge clk);
         rst_n = 1;
+
+
+
 
         // Test 1: reset values. After reset, every field must hold the reset value
         // from the spec. SCRATCH was specified as 0xDEADBEEF.
@@ -122,13 +144,53 @@ module tb_regs;
         read_reg(8'h08, r); check("SCRATCH unchanged by other writes", r, 32'hA5A5_5A5A);
 
         // Test 7: an address with no register must read 0, not garbage.
-        read_reg(8'h0C, r); check("unmapped addr reads 0", r, 32'h0);
+        read_reg(8'h10, r); check("unmapped addr reads 0", r, 32'h0);
+
+
+        // W1C reset value, and hardware sets a bit.
+        read_reg(8'h0C, r); check("INTR reset", r, 32'h0);
+        pulse_set(1, 0);
+        read_reg(8'h0C, r); check("INTR done set by hardware", r, 32'h1);
+        check("intr_done_o", {31'b0, intr_done_o}, 32'h1);
+
+        // Writing 0 must NOT clear a W1C bit.
+        write_reg(8'h0C, 32'h0);
+        read_reg (8'h0C, r); check("W1C write 0 keeps bit", r, 32'h1);
+
+        // Writing 1 to a DIFFERENT bit must not clear this one.
+        write_reg(8'h0C, 32'h2);
+        read_reg (8'h0C, r); check("W1C write 1 to other bit keeps bit", r, 32'h1);
+
+        // Writing 1 to the bit clears it.
+        write_reg(8'h0C, 32'h1);
+        read_reg (8'h0C, r); check("W1C write 1 clears", r, 32'h0);
+
+        // Two bits are independent. Set both, clear only err.
+        pulse_set(1, 1);
+        read_reg (8'h0C, r); check("INTR both set", r, 32'h3);
+        write_reg(8'h0C, 32'h2);
+        read_reg (8'h0C, r); check("clear err only", r, 32'h1);
+
+        // Set and clear in the same cycle. Hardware set wins (no lost events).
+        write_and_set(8'h0C, 32'h1, 1, 0);
+        read_reg(8'h0C, r); check("set wins over clear", r, 32'h1);
+        write_reg(8'h0C, 32'h3);
+        read_reg(8'h0C, r); check("INTR cleared", r, 32'h0);
+
+        // Reserved bits: write all ones; bits 31:2 have no field, so they read 0.
+        write_reg(8'h0C, 32'hFFFF_FFFF);
+        read_reg (8'h0C, r); check("INTR reserved bits read 0", r, 32'h0);
+
 
         // Test 8: reset in the middle of operation restores the defaults.
         @(negedge clk); rst_n = 0; @(negedge clk); rst_n = 1;
         read_reg(8'h00, r); check("CTRL after reset",    r, 32'h0);
         read_reg(8'h08, r); check("SCRATCH after reset", r, 32'hDEAD_BEEF);
 
+        pulse_set(1, 1);                       // set W1C bits, then reset must clear them
+        @(negedge clk); rst_n = 0; @(negedge clk); rst_n = 1;
+        read_reg(8'h0C, r); check("INTR after reset", r, 32'h0);
+    
     
     // Report the score. $fatal makes the simulator exit with a nonzero code,
     // so a script (like the regression runner) can tell a failure from a pass.

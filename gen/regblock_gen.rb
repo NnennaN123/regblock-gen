@@ -11,8 +11,28 @@ dw   = spec['data_width']
 aw   = spec['addr_width']
 regs = spec['registers']
 
+VALID_ACCESS = %w[RW RO W1C]
+
 def width(f) = f['bits'][0] - f['bits'][1] + 1
 def fname(r, f) = "#{r['name'].downcase}_#{f['name']}"
+
+# Check the spec before generating anything, so a bad spec fails loudly.
+offsets = []
+regs.each do |r|
+  abort "#{r['name']}: offset 0x#{r['offset'].to_s(16)} does not fit in #{aw} address bits" if r['offset'] >= (1 << aw)
+  abort "#{r['name']}: duplicate offset 0x#{r['offset'].to_s(16)}" if offsets.include?(r['offset'])
+  offsets << r['offset']
+  used = 0
+  r['fields'].each do |f|
+    id = "#{r['name']}.#{f['name']}"
+    hi, lo = f['bits']
+    abort "#{id}: unsupported access '#{f['access']}'" unless VALID_ACCESS.include?(f['access'])
+    abort "#{id}: bits [#{hi}:#{lo}] out of range for #{dw}-bit data" if hi < lo || lo < 0 || hi >= dw
+    mask = ((1 << (hi - lo + 1)) - 1) << lo
+    abort "#{id}: overlaps another field in #{r['name']}" if used & mask != 0
+    used |= mask
+  end
+end
 
 ports = []
 regs.each do |r|
@@ -21,7 +41,9 @@ regs.each do |r|
     case f['access']
     when 'RW' then ports << "  output logic [#{width(f) - 1}:0] #{n}_o"
     when 'RO' then ports << "  input  logic [#{width(f) - 1}:0] #{n}_i"
-    else abort "unsupported access '#{f['access']}' in #{n}"
+    when 'W1C'
+      ports << "  input  logic [#{width(f) - 1}:0] #{n}_set_i"
+      ports << "  output logic [#{width(f) - 1}:0] #{n}_o"
     end
   end
 end
@@ -41,15 +63,25 @@ o << ""
 
 regs.each do |r|
   off = "#{aw}'h#{r['offset'].to_s(16)}"
-  r['fields'].select { |f| f['access'] == 'RW' }.each do |f|
+  r['fields'].reject { |f| f['access'] == 'RO' }.each do |f|
     n = fname(r, f)
     hi, lo = f['bits']
-    rst = "#{width(f)}'h#{f['reset'].to_s(16)}"
-    o << "  logic [#{width(f) - 1}:0] #{n}_q;"
-    o << "  always_ff @(posedge clk or negedge rst_n) begin"
-    o << "    if (!rst_n) #{n}_q <= #{rst};"
-    o << "    else if (wen && addr == #{off}) #{n}_q <= wdata[#{hi}:#{lo}];"
-    o << "  end"
+    w = width(f)
+    rst = "#{w}'h#{f['reset'].to_s(16)}"
+    o << "  logic [#{w - 1}:0] #{n}_q;"
+    if f['access'] == 'RW'
+      o << "  always_ff @(posedge clk or negedge rst_n) begin"
+      o << "    if (!rst_n) #{n}_q <= #{rst};"
+      o << "    else if (wen && addr == #{off}) #{n}_q <= wdata[#{hi}:#{lo}];"
+      o << "  end"
+    else # W1C: software writes 1 to clear, hardware sets. Set wins over clear.
+      o << "  logic [#{w - 1}:0] #{n}_clr;"
+      o << "  assign #{n}_clr = (wen && addr == #{off}) ? wdata[#{hi}:#{lo}] : '0;"
+      o << "  always_ff @(posedge clk or negedge rst_n) begin"
+      o << "    if (!rst_n) #{n}_q <= #{rst};"
+      o << "    else #{n}_q <= (#{n}_q & ~#{n}_clr) | #{n}_set_i;"
+      o << "  end"
+    end
     o << "  assign #{n}_o = #{n}_q;"
     o << ""
   end
@@ -62,7 +94,7 @@ regs.each do |r|
   o << "      #{aw}'h#{r['offset'].to_s(16)}: begin"
   r['fields'].each do |f|
     hi, lo = f['bits']
-    src = f['access'] == 'RW' ? "#{fname(r, f)}_q" : "#{fname(r, f)}_i"
+    src = f['access'] == 'RO' ? "#{fname(r, f)}_i" : "#{fname(r, f)}_q"
     o << "        rdata[#{hi}:#{lo}] = #{src};"
   end
   o << "      end"

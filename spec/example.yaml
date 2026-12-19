@@ -16,3 +16,8 @@ registers:
     offset: 0x08
     fields:
       - {name: val, bits: [31, 0], access: RW, reset: 0xDEADBEEF}
+  - name: INTR
+    offset: 0x0C
+    fields:
+      - {name: done, bits: [0, 0], access: W1C, reset: 0}
+      - {name: err,  bits: [1, 1], access: W1C, reset: 0}

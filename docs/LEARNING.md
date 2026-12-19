@@ -15,7 +15,7 @@ Each entry: what I built, why it matters, what I'd say in an interview.
 - Built: a self-checking SystemVerilog testbench with read/write tasks, checks, and a timeout.
 - Why: drive on negedge to avoid races, compare with !== to catch X values, exit nonzero on failure.
 - Limitation: expected values are hand-written for this spec. M5 replaces them with a model.
-- Interview line: 
+- Interview line: For the second milestone I wrote a testbench that acts like a bus master, the way firmware or a CPU would access registers. It writes and reads each address, compares every result to what the spec says should happen, and prints pass or fail on its own. I did this because the register block is generated, so a bug in my generator would produce a wrong block that still looks fine. The testbench is the independent check. When a check fails, I trace back from the failing register to find where the block and the spec disagree.
 
 
 

@@ -10,7 +10,11 @@ module demo_regs (
   output logic [2:0] ctrl_mode_o,
   input  logic [0:0] status_busy_i,
   input  logic [3:0] status_err_code_i,
-  output logic [31:0] scratch_val_o
+  output logic [31:0] scratch_val_o,
+  input  logic [0:0] intr_done_set_i,
+  output logic [0:0] intr_done_o,
+  input  logic [0:0] intr_err_set_i,
+  output logic [0:0] intr_err_o
 );
 
   logic [0:0] ctrl_enable_q;
@@ -34,6 +38,24 @@ module demo_regs (
   end
   assign scratch_val_o = scratch_val_q;
 
+  logic [0:0] intr_done_q;
+  logic [0:0] intr_done_clr;
+  assign intr_done_clr = (wen && addr == 8'hc) ? wdata[0:0] : '0;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) intr_done_q <= 1'h0;
+    else intr_done_q <= (intr_done_q & ~intr_done_clr) | intr_done_set_i;
+  end
+  assign intr_done_o = intr_done_q;
+
+  logic [0:0] intr_err_q;
+  logic [0:0] intr_err_clr;
+  assign intr_err_clr = (wen && addr == 8'hc) ? wdata[1:1] : '0;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) intr_err_q <= 1'h0;
+    else intr_err_q <= (intr_err_q & ~intr_err_clr) | intr_err_set_i;
+  end
+  assign intr_err_o = intr_err_q;
+
   always_comb begin
     rdata = '0;
     case (addr)
@@ -47,6 +69,10 @@ module demo_regs (
       end
       8'h8: begin
         rdata[31:0] = scratch_val_q;
+      end
+      8'hc: begin
+        rdata[0:0] = intr_done_q;
+        rdata[1:1] = intr_err_q;
       end
       default: rdata = '0;
     endcase
