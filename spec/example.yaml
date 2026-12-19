@@ -4,20 +4,24 @@ addr_width: 8
 registers:
   - name: CTRL
     offset: 0x00
+    desc: Control register
     fields:
-      - {name: enable, bits: [0, 0], access: RW, reset: 0}
-      - {name: mode,   bits: [3, 1], access: RW, reset: 0}
+      - {name: enable, bits: [0, 0], access: RW, reset: 0, desc: Enable the block}
+      - {name: mode,   bits: [3, 1], access: RW, reset: 0, desc: Operating mode select}
   - name: STATUS
     offset: 0x04
+    desc: Status register driven by hardware
     fields:
-      - {name: busy,     bits: [0, 0], access: RO, reset: 0}
-      - {name: err_code, bits: [7, 4], access: RO, reset: 0}
+      - {name: busy,     bits: [0, 0], access: RO, reset: 0, desc: Block is busy}
+      - {name: err_code, bits: [7, 4], access: RO, reset: 0, desc: Last error code}
   - name: SCRATCH
     offset: 0x08
+    desc: General purpose scratch register
     fields:
-      - {name: val, bits: [31, 0], access: RW, reset: 0xDEADBEEF}
+      - {name: val, bits: [31, 0], access: RW, reset: 0xDEADBEEF, desc: Scratch value}
   - name: INTR
     offset: 0x0C
+    desc: Interrupt status
     fields:
-      - {name: done, bits: [0, 0], access: W1C, reset: 0}
-      - {name: err,  bits: [1, 1], access: W1C, reset: 0}
+      - {name: done, bits: [0, 0], access: W1C, reset: 0, desc: "Operation done. Hardware sets, write 1 to clear"}
+      - {name: err,  bits: [1, 1], access: W1C, reset: 0, desc: "Error occurred. Hardware sets, write 1 to clear"}
