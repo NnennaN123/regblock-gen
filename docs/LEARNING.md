@@ -39,11 +39,12 @@ Each entry: what I built and  why it matters.
 - Interview line: For the fifth milestone I wrote a random testbench with a reference model. It sends random reads, writes and hardware events into my register block and into a simple model of the spec, and compares them every cycle. I tested it by planting two bugs my directed tests passed, and it caught both within about 50 cycles.
 
 
-### M: 
-- Built: 
-- Why: 
-- Limitation: 
-- Interview line: 
+### M6: Automated bug injection
+- Built: A Ruby script that plants nine bugs one at a time in a copy of the generated RTL, runs both testbenches on each copy, and writes a table of which test caught which bug (docs/MUTATION.md).
+- Why: A passing testbench only means something if it can fail. This measures how strong my tests are. The script also guards itself: every mutation must match the RTL exactly once, the clean design must pass first, and a bug that nothing catches makes the script fail.
+- Result: The directed tests caught 5 of 9 bugs and the random test caught 9 of 9, also with seed 2. The four the directed tests missed were: CTRL.mode written from the wrong bits, a partly decoded address, a write that ignored write enable, and a synchronous reset in place of an asynchronous one.
+- Limitation: I chose the nine bugs by hand, so 9 of 9 means "every bug I thought of", not "no bugs left". Real tools generate mutations automatically. I also ran the random test with one seed.
+- Interview line: For the sixth milestone I wrote a script that plants nine bugs in my register block one at a time and checks which tests catch them. My directed tests caught five and my random test caught all nine, so I learned which kinds of bugs my directed tests can't see.
 
 
 ### M: 
@@ -85,3 +86,7 @@ Each entry: what I built and  why it matters.
 - Why must the reference model be separate from the thing it checks?
 - What does the seed do, and why does a regression log it?
 - How do you know a random test actually exercised the hard cases?
+- How do you know your testbench is good, beyond "it passes"?
+- Why does the script check that the clean design passes first?
+- Which bugs did your directed tests miss, and why?
+- What is the limitation of choosing mutations by hand?
