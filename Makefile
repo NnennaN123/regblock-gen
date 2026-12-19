@@ -29,4 +29,7 @@ test: sim rand hdr
 clean:
 	rm -rf build obj_dir
 
-.PHONY: gen lint sim rand hdr test clean
+.PHONY: gen lint sim rand hdr test clean mutate
+
+mutate: gen
+	ruby tools/mutate.rb
