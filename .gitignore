@@ -3,3 +3,4 @@ obj_dir/
 *.vcd
 logs/
 formal/regs_*/
+formal/regs/
