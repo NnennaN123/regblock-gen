@@ -2,3 +2,4 @@ build/
 obj_dir/
 *.vcd
 logs/
+formal/regs_*/

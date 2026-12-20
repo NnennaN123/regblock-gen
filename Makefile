@@ -29,7 +29,10 @@ test: sim rand hdr
 clean:
 	rm -rf build obj_dir
 
-.PHONY: gen lint sim rand hdr test clean mutate
+.PHONY: gen lint sim rand hdr test clean mutate formal
 
 mutate: gen
 	ruby tools/mutate.rb
+
+formal: gen
+	cd formal && sby -f regs.sby bmc prove cover
