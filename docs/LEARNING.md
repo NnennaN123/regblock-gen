@@ -60,11 +60,15 @@ bmc	-- Can any input sequence up to 20 cycles break a rule?
 prove	-- Does every rule hold for all time (induction)?
 cover	-- Can the interesting cases actually happen, so the rules aren't vacuous?
 
-### M: 
-- Built: 
-- Why: 
-- Limitation: 
-- Interview line: 
+
+
+### M8: Formal added to the mutation report
+
+- Built: Added a third column to the mutation report for the formal check, ran it against the same nine bugs, and saved a counterexample trace.
+- Why: To find out how good my tests and rules are, and to compare the three methods on identical bugs.
+- Result: Directed caught 5 of 9, random caught 9 of 9, and formal caught 9 of 9. Random catches a bug if the dice hit it, while formal covers every input sequence within the bound.
+- Limitation: There are only nine hand-picked bugs, and the rules only cover what I thought to write.
+- Interview line: For the eighth milestone, I ran formal verification against the same nine planted bugs as my simulation tests. Directed tests caught 5 of 9, while random and formal each caught all 9. The difference is that formal covers every input sequence within its bound, so it hands me the shortest failing example instead of relying on luck.
 
 
 ### M: 
