@@ -47,12 +47,18 @@ Each entry: what I built and  why it matters.
 - Interview line: For the sixth milestone I wrote a script that plants nine bugs in my register block one at a time and checks which tests catch them. My directed tests caught five and my random test caught all nine, so I learned which kinds of bugs my directed tests can't see.
 
 
-### M: 
-- Built: 
-- Why: 
-- Limitation: 
-- Interview line: 
+### M7: Formal properties
 
+- Built: A properties file that wraps the register block with free inputs, plus a config that runs a bounded check, a proof, and cover checks.
+- Why: Simulation only tests the inputs it tries. Formal covers every input sequence within the bound, and the proof task removes the bound. The rules were written by hand from the spec, so a generator bug can't hide in both.
+- Limitation: The free tool only supports immediate assertions, not full SVA. Formal also only checks the rules I wrote, so a missing rule is a gap it can't see.
+- Interview line: For the seventh milestone, I wrapped my register block in a properties file where the solver controls every input. It either proves a rule always holds or hands me the shortest input sequence that breaks it. To check that it works, I planted an address bug and it found the failing sequence in 3 steps.
+
+
+Task -- Question it answers
+bmc	-- Can any input sequence up to 20 cycles break a rule?
+prove	-- Does every rule hold for all time (induction)?
+cover	-- Can the interesting cases actually happen, so the rules aren't vacuous?
 
 ### M: 
 - Built: 
