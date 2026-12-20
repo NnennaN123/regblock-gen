@@ -71,11 +71,14 @@ cover	-- Can the interesting cases actually happen, so the rules aren't vacuous?
 - Interview line: For the eighth milestone, I ran formal verification against the same nine planted bugs as my simulation tests. Directed tests caught 5 of 9, while random and formal each caught all 9. The difference is that formal covers every input sequence within its bound, so it hands me the shortest failing example instead of relying on luck.
 
 
-### M9: Perl Regression Runner 
-- Built: A script that runs the random tests across 100 seeds in aprallel and decided for each run wheter it passed. For any command that didnt succed, a repro command is printed.
-- Why: With passing multiple seeds simultaneous the crediibilit yof the program is incread. "It passes" holds a much stornger regard. Each run is sorted by the runner into 5 different ourcomes: PASS, FAIL, CRASH, TIMEOUT, or SILENT (the most improtant)
-- Limitation: 
-- Interview line: 
+### M9: Perl regression runner
+
+- Built: A script that runs the random test across 100 seeds in parallel and decides for each run whether it passed. For any run that didn't pass, it prints a repro command.
+- Why: One seed is a sample, and many seeds make "it passes" much stronger. The runner sorts each run into PASS, FAIL, CRASH, TIMEOUT or SILENT. SILENT is the most important, because a test that exits 0 without checking anything looks like a pass.
+- Result: 100 of 100 seeds passed, with 12 million checks and 18,213 set/clear collisions across the runs.
+- Break-it: I used three fake simulators (one that prints nothing, one that crashes, one that hangs), and each was labeled correctly.
+- Limitation: It only runs the random test, not the directed test, formal or the mutation check. The 100 seeds are the same 100 each time unless you change `--start`.
+- Interview line: For the ninth milestone, I wrote a Perl runner that runs my random test across 100 seeds in parallel and sorts every run into pass, fail, crash, timeout or silent. The silent case matters most, because a test that exits cleanly without checking anything looks like a pass. All 100 seeds passed, with about 18,000 hard-case collisions hit along the way.
 
 
 ### M: 
