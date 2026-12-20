@@ -71,9 +71,9 @@ cover	-- Can the interesting cases actually happen, so the rules aren't vacuous?
 - Interview line: For the eighth milestone, I ran formal verification against the same nine planted bugs as my simulation tests. Directed tests caught 5 of 9, while random and formal each caught all 9. The difference is that formal covers every input sequence within its bound, so it hands me the shortest failing example instead of relying on luck.
 
 
-### M: 
-- Built: 
-- Why: 
+### M9: Perl Regression Runner 
+- Built: A script that runs the random tests across 100 seeds in aprallel and decided for each run wheter it passed. For any command that didnt succed, a repro command is printed.
+- Why: With passing multiple seeds simultaneous the crediibilit yof the program is incread. "It passes" holds a much stornger regard. Each run is sorted by the runner into 5 different ourcomes: PASS, FAIL, CRASH, TIMEOUT, or SILENT (the most improtant)
 - Limitation: 
 - Interview line: 
 

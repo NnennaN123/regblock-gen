@@ -29,10 +29,15 @@ test: sim rand hdr
 clean:
 	rm -rf build obj_dir
 
-.PHONY: gen lint sim rand hdr test clean mutate formal
+.PHONY: gen lint sim rand hdr test clean mutate formal regress
 
 mutate: gen
 	ruby tools/mutate.rb
 
 formal: gen
 	cd formal && sby -f regs.sby bmc prove cover
+
+SEEDS ?= 100
+
+regress: rand
+	perl tools/regress.pl --seeds $(SEEDS) --cycles $(CYCLES)
